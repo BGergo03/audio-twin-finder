@@ -6,6 +6,8 @@
 //   SB_SECRET_KEY     Supabase secret key (sb_secret_...), bypasses RLS for the insert
 //   TURNSTILE_SECRET  Cloudflare Turnstile secret
 //   ALLOWED_ORIGINS   comma-separated, e.g. "https://example.fyi,http://localhost:5173"
+//   TURNSTILE_HOSTNAMES  comma-separated hostnames the widget may be solved on, e.g. "example.fyi"
+//                        (locally: "localhost"; never put localhost in the production value)
 // SUPABASE_URL is injected by Supabase.
 import { createClient } from '@supabase/supabase-js'
 import { normalizeText } from '../_shared/normalize.ts'
@@ -17,6 +19,16 @@ const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/sit
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? ''
 const SECRET_KEY = Deno.env.get('SB_SECRET_KEY') ?? ''
 const TURNSTILE_SECRET = Deno.env.get('TURNSTILE_SECRET') ?? ''
+const TURNSTILE_ACTION = 'submit' // must match `action` in src/components/Turnstile.tsx
+// Cloudflare's test secrets (1x…AA pass, 2x…AA fail) answer with a placeholder hostname and no action,
+// so local dev with them skips those two checks. A real secret always gets the full check.
+const TURNSTILE_IS_TEST_SECRET = /^[123]x0{33}AA$/.test(TURNSTILE_SECRET)
+const TURNSTILE_HOSTNAMES = new Set(
+  (Deno.env.get('TURNSTILE_HOSTNAMES') ?? '')
+    .split(',')
+    .map((h) => h.trim())
+    .filter(Boolean),
+)
 const ALLOWED_ORIGINS = new Set(
   (Deno.env.get('ALLOWED_ORIGINS') ?? '')
     .split(',')
@@ -76,10 +88,25 @@ async function verifyTurnstile(token: string, ip: string | null): Promise<boolea
   form.append('response', token)
   if (ip) form.append('remoteip', ip)
   try {
-    const res = await fetch(TURNSTILE_VERIFY_URL, { method: 'POST', body: form })
-    const data = (await res.json()) as { success?: boolean; 'error-codes'?: string[] }
-    if (!data.success) console.warn('turnstile rejected', data['error-codes'])
-    return data.success === true
+    const res = await fetch(TURNSTILE_VERIFY_URL, {
+      method: 'POST',
+      body: form,
+      signal: AbortSignal.timeout(10_000),
+    })
+    if (!res.ok) throw new Error(`siteverify ${res.status}`)
+    const data = (await res.json()) as {
+      success?: boolean
+      action?: string
+      hostname?: string
+      'error-codes'?: string[]
+    }
+    // A valid token is not enough: it must come from our form, solved on our own site.
+    const ok =
+      data.success === true &&
+      (TURNSTILE_IS_TEST_SECRET ||
+        (data.action === TURNSTILE_ACTION && TURNSTILE_HOSTNAMES.has(data.hostname ?? '')))
+    if (!ok) console.warn('turnstile rejected', data['error-codes'], data.action, data.hostname)
+    return ok
   } catch (err) {
     console.error('turnstile verify failed', err)
     return false
@@ -140,8 +167,8 @@ Deno.serve(async (req) => {
     return json(405, { error: 'method_not_allowed' }, origin)
   }
 
-  if (!SUPABASE_URL || !SECRET_KEY || !TURNSTILE_SECRET) {
-    console.error('submit: missing SUPABASE_URL, SB_SECRET_KEY or TURNSTILE_SECRET')
+  if (!SUPABASE_URL || !SECRET_KEY || !TURNSTILE_SECRET || (TURNSTILE_HOSTNAMES.size === 0 && !TURNSTILE_IS_TEST_SECRET)) {
+    console.error('submit: missing SUPABASE_URL, SB_SECRET_KEY, TURNSTILE_SECRET or TURNSTILE_HOSTNAMES')
     return json(500, { error: 'server_misconfigured' }, origin)
   }
 

@@ -25,6 +25,7 @@ export default function Turnstile({ onToken, resetKey, error, errorId }: Props) 
         if (!alive || !box.current) return
         const id = api.render(box.current, {
           sitekey: import.meta.env.VITE_TURNSTILE_SITE_KEY,
+          action: 'submit', // the submit function rejects tokens with any other action
           theme: 'dark',
           size: 'flexible',
           'refresh-expired': 'auto',

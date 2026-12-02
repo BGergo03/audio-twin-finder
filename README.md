@@ -19,7 +19,7 @@ The full policy is at `/privacy` on the site.
 
 ## Stack
 
-- **Frontend:** Vite + React + TypeScript, hosted on Cloudflare Pages
+- **Frontend:** Vite + React + TypeScript, hosted on Cloudflare Workers (static assets)
 - **Backend:** Supabase Postgres (`pg_trgm` fuzzy matching, `pgcrypto`, `pg_cron`) and one Edge Function, `submit`
 - **Shared code:** `supabase/functions/_shared` (text normalization and the zod schema), imported by the frontend through the `@shared` alias
 
@@ -57,7 +57,7 @@ supabase start
 supabase functions serve submit --no-verify-jwt --env-file .env.local
 ```
 
-The Edge Function reads `TURNSTILE_SECRET` and `ALLOWED_ORIGINS` (comma-separated). Supabase injects the URL and service key itself.
+The Edge Function reads `TURNSTILE_SECRET`, `ALLOWED_ORIGINS` (comma-separated origins) and `TURNSTILE_HOSTNAMES` (comma-separated hostnames the widget may be solved on). With a Turnstile test secret, the hostname and action checks are skipped. Supabase injects the URL and service key itself.
 
 ### City list
 
@@ -71,9 +71,9 @@ npm run build:cities
 
 1. `supabase db push` (never run `seed.sql` against production)
 2. `supabase functions deploy submit --no-verify-jwt`
-3. Push to `main`. Cloudflare Pages builds with `npm run build` and serves `dist`.
+3. Push to `main`. Cloudflare Workers Builds runs `npm run build`, then `npx wrangler deploy` (see `wrangler.jsonc`).
 
-Pages needs four environment variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_TURNSTILE_SITE_KEY`, `VITE_SUBMIT_URL`.
+The Worker needs four build variables: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_TURNSTILE_SITE_KEY`, `VITE_SUBMIT_URL`.
 
 ## Attribution
 

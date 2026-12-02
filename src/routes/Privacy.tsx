@@ -57,7 +57,7 @@ export default function Privacy() {
         <ul>
           <li>Supabase stores the database in Frankfurt, Germany, and runs the code that saves your entry.</li>
           <li>
-            Cloudflare hosts the site (Cloudflare Pages) and runs the bot check on the form (Turnstile), which sees your IP
+            Cloudflare hosts the site (Cloudflare Workers) and runs the bot check on the form (Turnstile), which sees your IP
             address and some details about your browser.
           </li>
         </ul>
