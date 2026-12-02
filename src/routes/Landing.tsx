@@ -146,12 +146,17 @@ export default function Landing() {
 function Counter({ stats }: { stats: Stats | null }) {
   // Reserve the line while loading so the page doesn't jump when the number lands.
   if (!stats) return <p className="counter" aria-hidden="true" />
-  if (stats.waiting === 0) return <p className="counter">No halves posted yet. Yours could be the first.</p>
+  // waiting counts only unmatched halves, so it can be 0 while pairs exist.
+  if (stats.waiting === 0 && stats.reunited === 0) {
+    return <p className="counter">No halves posted yet. Yours could be the first.</p>
+  }
   return (
     <p className="counter">
-      <span>
-        <Serial n={stats.waiting} /> {stats.waiting === 1 ? 'half waiting' : 'halves waiting'}
-      </span>
+      {stats.waiting > 0 ? (
+        <span>
+          <Serial n={stats.waiting} /> {stats.waiting === 1 ? 'half waiting' : 'halves waiting'}
+        </span>
+      ) : null}
       {stats.reunited > 0 ? (
         <span>
           <Serial n={stats.reunited} /> {stats.reunited === 1 ? 'pair reunited' : 'pairs reunited'}

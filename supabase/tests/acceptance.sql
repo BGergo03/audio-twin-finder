@@ -126,11 +126,12 @@ begin
   raise notice 'ok  entry summary + unknown tokens';
 end $$;
 
--- Stats: 23 entries; mutual pairs S1, S2, S3, S5, S9, S10.
+-- Stats: 23 entries; mutual pairs S1, S2, S3, S5, S9, S10 (12 entries), so 11 still waiting.
+-- One-sided ("wanted") entries count as waiting: they haven't found their twin.
 do $$
 declare s jsonb := public.get_stats();
 begin
-  assert s = '{"waiting": 23, "reunited": 6}', format('stats: %s', s);
+  assert s = '{"waiting": 11, "reunited": 6}', format('stats: %s', s);
   raise notice 'ok  stats';
 end $$;
 
@@ -142,7 +143,7 @@ begin
   assert not public.delete_entry('no-such-token'), 'unknown delete should return false';
   assert public.get_status('tok-1a') is null, 'deleted entry should return null';
   assert public.get_status('tok-1b')->>'status' = 'waiting', 'S1 B should be waiting after delete';
-  assert public.get_stats() = '{"waiting": 22, "reunited": 5}', format('stats after delete: %s', public.get_stats());
+  assert public.get_stats() = '{"waiting": 12, "reunited": 5}', format('stats after delete: %s', public.get_stats());
   raise notice 'ok  delete';
 end $$;
 

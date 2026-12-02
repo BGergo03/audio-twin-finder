@@ -69,7 +69,7 @@ npm run build:cities
 
 ## Deploying
 
-1. `supabase db push` (never run `seed.sql` against production)
+1. `supabase db push --remote` (the CLI targets the local stack without `--remote`; never run `seed.sql` against production)
 2. `supabase functions deploy submit --no-verify-jwt`
 3. Push to `main`. Cloudflare Workers Builds runs `npm run build`, then `npx wrangler deploy` (see `wrangler.jsonc`).
 
