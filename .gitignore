@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.DS_Store
+# secrets — never commit
+.env
+.env.*
+!.env.example
+# supabase local state
+supabase/.temp/
+supabase/.branches/
+# logs / editors
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea

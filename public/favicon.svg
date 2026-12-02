@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="bg" cx="30%" cy="25%" r="90%">
+      <stop offset="0" stop-color="#1f2a1a"/>
+      <stop offset="1" stop-color="#0c0d0c"/>
+    </radialGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d4f57a"/>
+      <stop offset="1" stop-color="#ff6b8b"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <path d="M20.69,15.00 L25.29,15.00 L25.29,45.84 L20.69,49.34 Z" fill="#d4f57a"/>
+  <ellipse cx="17" cy="47" rx="8.5" ry="6.5" transform="rotate(-20 17 47)" fill="#d4f57a"/>
+  <path d="M42.69,10.86 L47.29,10.86 L47.29,40.84 L42.69,44.34 Z" fill="#ff6b8b"/>
+  <ellipse cx="39" cy="42" rx="8.5" ry="6.5" transform="rotate(-20 39 42)" fill="#ff6b8b"/>
+  <polygon points="20.69,13 47.29,8 47.29,16 20.69,21" fill="url(#beam)"/>
+</svg>
