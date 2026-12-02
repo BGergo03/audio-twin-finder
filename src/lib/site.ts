@@ -1,5 +1,5 @@
-// Placeholder until the name + domain are decided (EXECUTION.md §0). Change it here only.
-export const SITE_NAME = 'Twin Finder'
+// Matches the domain, audio-twin-finder.com. Change it here only.
+export const SITE_NAME = 'Audio Twin Finder'
 
 export const SHARE_TEXT = 'Spotify gave me an audio twin. Help me find them.'
 
