@@ -60,6 +60,9 @@ function ListCityInput({
   const [text, setText] = useState(value ? cityLabel(value) : initialText)
   const [open, setOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  // iOS Safari blurs the input on a tap in the list before the click fires, whatever pointerdown
+  // does; a press that started in the list must not close it before the pick lands.
+  const pressingList = useRef(false)
 
   useEffect(() => {
     if (autoFocus) inputRef.current?.focus()
@@ -125,8 +128,6 @@ function ListCityInput({
     id: `${listId}-${i}`,
     role: 'option' as const,
     'aria-selected': i === active,
-    // Keep focus in the input so blur doesn't close the list before the click lands.
-    onPointerDown: (e: { preventDefault: () => void }) => e.preventDefault(),
     onClick: () => choose(i),
     onPointerEnter: () => setActive(i),
   })
@@ -167,7 +168,10 @@ function ListCityInput({
             setActive(-1)
             if (value) onChange(null)
           }}
-          onBlur={() => setOpen(false)}
+          onBlur={() => {
+            if (pressingList.current) pressingList.current = false
+            else setOpen(false)
+          }}
           onKeyDown={onKeyDown}
         />
         {value ? (
@@ -176,7 +180,29 @@ function ListCityInput({
           </span>
         ) : null}
 
-        <ul id={listId} role="listbox" aria-label={label} className="city__list" hidden={!showList}>
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label={label}
+          className="city__list"
+          hidden={!showList}
+          onPointerDown={(e) => {
+            pressingList.current = true
+            // Keeps focus in the input where the browser allows it (desktop).
+            e.preventDefault()
+          }}
+          onPointerCancel={() => {
+            pressingList.current = false
+          }}
+          onPointerLeave={(e) => {
+            if (e.pointerType === 'mouse') pressingList.current = false
+          }}
+          onClick={() => {
+            pressingList.current = false
+            // A tap on a note rather than an option still let iOS take focus away.
+            if (document.activeElement !== inputRef.current) setOpen(false)
+          }}
+        >
           {showList && load.state === 'loading' ? <li className="city__note">Loading places…</li> : null}
           {showList && load.state === 'failed' ? (
             <li className="city__note">Couldn’t load the list of places. You can still type the city in below.</li>
